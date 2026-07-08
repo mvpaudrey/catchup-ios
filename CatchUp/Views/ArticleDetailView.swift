@@ -11,8 +11,17 @@ struct ArticleDetailView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var showTagEditor = false
+    @State private var showOriginalArticle = false
     @State private var isSummarizing = false
     @State private var intelligenceMessage: String?
+
+    /// URL http(s) valide de l'article original, s'il y en a une.
+    private var originalURL: URL? {
+        guard let urlString = article.sourceURL,
+              let url = URL(string: urlString),
+              url.scheme == "http" || url.scheme == "https" else { return nil }
+        return url
+    }
 
     var body: some View {
         ScrollView {
@@ -63,6 +72,12 @@ struct ArticleDetailView: View {
         .sheet(isPresented: $showTagEditor) {
             TagPickerSheet(article: article)
         }
+        .fullScreenCover(isPresented: $showOriginalArticle) {
+            if let url = originalURL {
+                SafariView(url: url)
+                    .ignoresSafeArea()
+            }
+        }
         .task {
             if !article.isRead {
                 readingSession.begin(article: article)
@@ -101,6 +116,17 @@ struct ArticleDetailView: View {
                 Text(article.dateAdded, format: .dateTime.day().month(.wide))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+            }
+
+            if let url = originalURL {
+                Button {
+                    showOriginalArticle = true
+                } label: {
+                    Label(url.host() ?? "Lire l'article original", systemImage: "safari")
+                        .font(.subheadline.weight(.medium))
+                        .lineLimit(1)
+                }
+                .buttonStyle(.glass)
             }
         }
         .padding(.top, 8)

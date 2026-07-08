@@ -13,7 +13,7 @@ struct AddArticleView: View {
     @State private var title = ""
     @State private var content = ""
     @State private var sourceName = ""
-    @State private var sourceURL: String?
+    @State private var sourceLink = ""
     @State private var summary: String?
     @State private var selectedTagIDs: Set<PersistentIdentifier> = []
     @State private var isAnalyzing = false
@@ -56,14 +56,16 @@ struct AddArticleView: View {
                         }
                 }
 
-                Section("Source") {
+                Section {
                     TextField("Nom (ex. Swift Weekly, iOS Dev Weekly)", text: $sourceName)
-                    if let sourceURL {
-                        Label(sourceURL, systemImage: "link")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
+                    TextField("Lien de l'article (https://…)", text: $sourceLink)
+                        .keyboardType(.URL)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                } header: {
+                    Text("Source")
+                } footer: {
+                    Text("Le lien est détecté automatiquement au collage ; tu peux le corriger ici. Il permet d'ouvrir l'article original depuis le mode lecture.")
                 }
 
                 Section("Tags") {
@@ -137,8 +139,8 @@ struct AddArticleView: View {
         if title.isEmpty {
             title = Article.suggestedTitle(from: pasted)
         }
-        if sourceURL == nil {
-            sourceURL = Article.detectedURL(in: pasted)
+        if sourceLink.isEmpty {
+            sourceLink = Article.detectedURL(in: pasted) ?? ""
         }
     }
 
@@ -191,11 +193,12 @@ struct AddArticleView: View {
 
     private func save() {
         let tags = allTags.filter { selectedTagIDs.contains($0.persistentModelID) }
+        let trimmedLink = sourceLink.trimmingCharacters(in: .whitespaces)
         let article = Article(
             title: title.trimmingCharacters(in: .whitespaces),
             content: content,
             sourceName: sourceName.trimmingCharacters(in: .whitespaces),
-            sourceURL: sourceURL,
+            sourceURL: trimmedLink.isEmpty ? nil : trimmedLink,
             tags: tags
         )
         article.summary = summary
